@@ -1,0 +1,102 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Organization {
+  id          String   @id @default(cuid())
+  name        String
+  adminEmail  String   @unique
+  domain      String?
+  settings    Json?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  collections Collection[]
+  users       User[]
+  
+  @@map("organizations")
+}
+
+model User {
+  id             String   @id @default(cuid())
+  firebaseUid    String   @unique
+  email          String   @unique
+  displayName    String?
+  role           UserRole @default(ADMIN)
+  organizationId String
+  lastLoginAt    DateTime?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  
+  @@map("users")
+}
+
+model Collection {
+  id               String   @id @default(cuid())
+  name             String
+  key              String   // For ChromaDB
+  chromaCollectionId String @unique
+  url              String?  // Auto-generated URL endpoint
+  description      String?
+  settings         Json?    // Access control, etc.
+  organizationId   String
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  documents    Document[]
+  
+  @@unique([organizationId, key])
+  @@map("collections")
+}
+
+model Document {
+  id           String   @id @default(cuid())
+  filename     String
+  originalName String
+  fileType     String
+  fileSize     Int
+  uploadPath   String
+  chunksCount  Int      @default(0)
+  metadata     Json?
+  tags         String[]
+  collectionId String
+  uploadedAt   DateTime @default(now())
+  
+  collection Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  
+  @@map("documents")
+}
+
+model SystemLog {
+  id        String   @id @default(cuid())
+  level     LogLevel
+  message   String
+  metadata  Json?
+  createdAt DateTime @default(now())
+  
+  @@map("system_logs")
+}
+
+enum UserRole {
+  SUPER_ADMIN
+  ADMIN
+  VIEWER
+}
+
+enum LogLevel {
+  INFO
+  WARN
+  ERROR
+  DEBUG
+}
