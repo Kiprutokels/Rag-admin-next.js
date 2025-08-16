@@ -18,8 +18,8 @@ export default function DashboardPage() {
     totalSize: 0,
     uptime: 0
   })
-  const [collections, setCollections] = useState([])
-  const [activities, setActivities] = useState([])
+  const [collections, setCollections] = useState<any[]>([])
+  const [activities, setActivities] = useState<any[]>([])
   const [systemInfo, setSystemInfo] = useState({
     uptime: 0,
     memoryUsage: { used: 0, total: 0, external: 0 },
@@ -35,12 +35,21 @@ export default function DashboardPage() {
       setLoading(true)
       
       // Load stats from your backend API
-      const [statsRes, collectionsRes, activitiesRes, healthRes] = await Promise.all([
+      const [statsResRaw, collectionsResRaw, activitiesResRaw, healthResRaw] = await Promise.all([
         apiClient.get('/admin/stats'),
         apiClient.get('/collections'),
         apiClient.get('/activities/recent'),
         apiClient.get('/admin/health')
       ])
+
+      // Type assertions for API responses
+      const statsRes = statsResRaw as {
+        summary?: { totalDocuments?: number; totalSize?: number };
+        systemInfo?: { uptime?: number; memoryUsage?: any; nodeVersion?: string; environment?: string; embeddingModel?: string; collections?: any[] };
+      };
+      const collectionsRes = collectionsResRaw as { data?: any[] };
+      const activitiesRes = activitiesResRaw as { data?: any[] };
+      const healthRes = healthResRaw as { status?: 'healthy' | 'warning' | 'error' };
 
       setStats({
         totalDocuments: statsRes.summary?.totalDocuments || 0,
